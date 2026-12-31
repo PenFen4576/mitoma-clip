@@ -64,10 +64,11 @@
   .avatar {
     width:72px; height:72px; border-radius:20px; flex-shrink:0;
     background:var(--grad); display:flex; align-items:center; justify-content:center;
-    font-size:32px; font-weight:900; color:#fff;
+    overflow:hidden;
     box-shadow:0 10px 28px rgba(124,92,255,.5);
     position:relative;
   }
+  .avatar img { width:100%; height:100%; object-fit:cover; display:block; }
   .avatar::after {
     content:""; position:absolute; inset:-3px; border-radius:22px;
     border:1px solid rgba(255,255,255,.15);
@@ -206,9 +207,9 @@
 <div class="wrap">
   <!-- 头部：头像 + 名字 -->
   <div class="head">
-    <div class="avatar">剪</div>
+    <div class="avatar"><img src="avatar.jpg" alt="Khusa"></div>
     <div class="info">
-      <div class="name">MITOMA. <span class="badge">接单中</span></div>
+      <div class="name">Khusa <span class="badge">接单中</span></div>
       <div class="role">短视频 · Vlog · 口播 剪辑师</div>
     </div>
   </div>
