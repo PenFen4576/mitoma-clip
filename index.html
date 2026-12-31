@@ -115,14 +115,17 @@
   .svc .price small { font-size:11px; color:var(--sub); font-weight:400; }
   .svc p { font-size:12px; color:var(--sub); margin-top:5px; }
 
-  /* ===== 作品集 ===== */
-  .works { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  /* ===== 作品集（3 个小图标） ===== */
+  .works { display:flex; justify-content:center; gap:16px; }
   .work {
-    aspect-ratio:9/16; border-radius:12px; background:var(--card);
-    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
-    font-size:26px; color:var(--sub); position:relative; overflow:hidden;
+    width:60px; height:60px; border-radius:16px; background:var(--grad);
+    cursor:pointer; position:relative; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 10px 24px rgba(124,92,255,.45);
+    transition:transform .18s cubic-bezier(.32,1.2,.36,1), box-shadow .18s;
   }
-  .work::after { content:"作品"; position:absolute; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:var(--sub); }
+  .work:active { transform:scale(.9); box-shadow:0 6px 14px rgba(124,92,255,.4); }
+  .work .play { color:#fff; font-size:22px; padding-left:3px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+  .work-label { margin-top:12px; font-size:12px; color:var(--sub); text-align:center; }
 
   /* ===== 底部固定 CTA ===== */
   .fixed-cta {
@@ -153,6 +156,46 @@
   .modal-box h3 { font-size:17px; margin-bottom:8px; }
   .modal-box .qqnum { font-size:26px; font-weight:800; color:var(--c); letter-spacing:1px; margin:16px 0; user-select:all; }
   .modal-box button { background:var(--p); color:#fff; border:none; border-radius:12px; padding:11px 26px; font-size:14px; font-weight:700; cursor:pointer; margin-top:8px; }
+
+  /* ===== 作品详情页（从图标位置放大弹出，iOS 式） ===== */
+  .video-modal {
+    position:fixed; inset:0; z-index:20; background:var(--bg);
+    opacity:0; transform:scale(.08);
+    transform-origin:50% 50%;
+    transition:transform .6s cubic-bezier(.22,1,.36,1), opacity .45s ease;
+    overflow-y:auto;
+    will-change:transform,opacity;
+  }
+  .video-modal.show { opacity:1; transform:scale(1); }
+  .video-box {
+    min-height:100%; display:flex; flex-direction:column;
+  }
+  .vp-top {
+    display:flex; align-items:center; gap:4px;
+    padding:calc(env(safe-area-inset-top) + 14px) 16px 12px;
+    position:sticky; top:0; background:rgba(7,7,15,.92); backdrop-filter:blur(8px); z-index:2;
+    opacity:0; transform:translateY(-12px);
+    transition:opacity .4s ease .25s, transform .4s cubic-bezier(.22,1,.36,1) .25s;
+  }
+  .vp-back {
+    width:34px; height:34px; border-radius:10px; background:var(--card);
+    border:1px solid var(--line); color:var(--txt); font-size:22px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .vp-title { font-size:16px; font-weight:800; margin-left:8px; }
+  .vp-stage {
+    padding:8px 16px 20px;
+    display:flex; justify-content:center;
+    opacity:0; transform:translateY(16px) scale(.96);
+    transition:opacity .5s ease .3s, transform .5s cubic-bezier(.22,1,.36,1) .3s;
+  }
+  .video-modal.show .vp-stage { opacity:1; transform:none; }
+  .vp-stage video {
+    width:min(100%, 320px); aspect-ratio:9/16; border-radius:18px; background:#000;
+    object-fit:cover; display:block;
+  }
+
+  .video-modal.show .vp-top { opacity:1; transform:none; }
 </style>
 </head>
 <body>
@@ -215,13 +258,11 @@
   <!-- 作品集 -->
   <div class="sec-title">作品集</div>
   <div class="works">
-    <div class="work">🎬</div>
-    <div class="work">🎞️</div>
-    <div class="work">⚡</div>
-    <div class="work">🌈</div>
-    <div class="work">🔤</div>
-    <div class="work">🎁</div>
+    <div class="work" data-v="0"><span class="play">▶</span></div>
+    <div class="work" data-v="1"><span class="play">▶</span></div>
+    <div class="work" data-v="2"><span class="play">▶</span></div>
   </div>
+  <div class="work-label">我的作品</div>
 
   <div class="foot">© 2025 MITOMA. · 视频剪辑 · 仅供交流</div>
 </div>
@@ -235,6 +276,19 @@
     <h3>QQ 号（复制添加）</h3>
     <div class="qqnum" id="qqNum">你的QQ号</div>
     <button id="closeBtn">知道了</button>
+  </div>
+</div>
+
+<!-- 作品详情页（单视频） -->
+<div class="video-modal" id="videoModal">
+  <div class="video-box" id="videoBox">
+    <div class="vp-top">
+      <button class="vp-back" id="videoClose">‹</button>
+      <div class="vp-title">我的作品</div>
+    </div>
+    <div class="vp-stage">
+      <video id="workVideo" controls playsinline preload="metadata"></video>
+    </div>
   </div>
 </div>
 
@@ -281,6 +335,40 @@
   document.getElementById("qqBtn").addEventListener("click", openQQ);
   document.getElementById("closeBtn").addEventListener("click", function(){ document.getElementById("modal").classList.remove("show"); });
   document.getElementById("modal").addEventListener("click", function(e){ if(e.target===this) this.classList.remove("show"); });
+
+  /* ===== 作品详情页 ===== */
+  // 三个视频地址（对应 3 个图标），改成你的真实链接
+  var WORK_VIDEOS = [
+    "视频地址1.mp4",
+    "视频地址2.mp4",
+    "视频地址3.mp4"
+  ];
+
+  var videoModal = document.getElementById("videoModal");
+  var workVideo = document.getElementById("workVideo");
+  var works = document.querySelectorAll(".work");
+
+  works.forEach(function(icon){
+    icon.addEventListener("click", function(){
+      var idx = parseInt(icon.getAttribute("data-v"), 10);
+      // 以被点击的图标为中心弹出
+      var r = icon.getBoundingClientRect();
+      var cx = (r.left + r.width / 2) / innerWidth * 100;
+      var cy = (r.top + r.height / 2) / innerHeight * 100;
+      videoModal.style.transformOrigin = cx + "% " + cy + "%";
+
+      workVideo.src = WORK_VIDEOS[idx];
+      videoModal.classList.add("show");
+      workVideo.play().catch(function(){});
+    });
+  });
+
+  function closeVideo(){
+    workVideo.pause();
+    videoModal.classList.remove("show");
+    setTimeout(function(){ workVideo.src = ""; }, 620);
+  }
+  document.getElementById("videoClose").addEventListener("click", closeVideo);
 </script>
 </body>
 </html>
