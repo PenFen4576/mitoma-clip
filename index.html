@@ -27,24 +27,34 @@
 </script>
 <style>
   :root {
-    --bg: #07070f;
-    --card: rgba(255,255,255,.045);
-    --line: rgba(255,255,255,.08);
-    --txt: #f2f2fa;
-    --sub: #9a9ab2;
+    --bg: #06060f;
+    --bg2: #0b0b1a;
+    --card: rgba(255,255,255,.05);
+    --card-strong: rgba(255,255,255,.07);
+    --line: rgba(255,255,255,.09);
+    --line-strong: rgba(255,255,255,.14);
+    --txt: #f4f4fc;
+    --sub: #9b9bb5;
     --p: #7c5cff;
     --c: #00e0d0;
     --grad: linear-gradient(120deg, #7c5cff 0%, #00e0d0 100%);
+    --glass: blur(22px) saturate(180%);
   }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; }
   body {
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    background:var(--bg); color:var(--txt); line-height:1.6;
+    background:
+      radial-gradient(1200px 800px at 15% -10%, rgba(124,92,255,.16), transparent 60%),
+      radial-gradient(1000px 700px at 100% 110%, rgba(0,224,208,.14), transparent 55%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    color:var(--txt); line-height:1.6;
     -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    letter-spacing:.2px;
   }
 
-  #stars { position:fixed; inset:0; z-index:0; display:block; }
+  #stars { position:fixed; inset:0; z-index:0; display:block; pointer-events:none; }
+  #lyricCanvas { position:fixed; inset:0; z-index:8; display:block; pointer-events:none; }
 
   /* ===== 四季控制（iOS 毛玻璃） ===== */
   .season-wrap {
@@ -55,37 +65,39 @@
   .auto-season {
     display:flex; align-items:center; gap:5px;
     font-size:10px; color:var(--sub);
-    background:rgba(255,255,255,.12);
-    border:1px solid rgba(255,255,255,.18);
+    background:linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.06));
+    border:1px solid rgba(255,255,255,.26);
     border-radius:14px; padding:6px 7px; cursor:pointer;
-    backdrop-filter:blur(20px) saturate(180%);
-    -webkit-backdrop-filter:blur(20px) saturate(180%);
-    box-shadow:0 4px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.15);
-    transition:all .25s;
+    backdrop-filter:blur(30px) saturate(200%);
+    -webkit-backdrop-filter:blur(30px) saturate(200%);
+    box-shadow:0 6px 22px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:all .3s cubic-bezier(.22,1,.36,1);
     writing-mode:vertical-rl; letter-spacing:1px;
   }
+  .auto-season:active { transform:scale(.94); }
   .auto-season .as-dot {
-    width:7px; height:7px; border-radius:50%; background:#8a8a9a; transition:all .25s;
+    width:7px; height:7px; border-radius:50%; background:#8a8a9a; transition:all .3s;
   }
-  .auto-season.on { color:var(--c); border-color:rgba(0,224,208,.5); }
-  .auto-season.on .as-dot { background:var(--c); box-shadow:0 0 10px var(--c); }
+  .auto-season.on { color:var(--c); border-color:rgba(0,224,208,.55); background:rgba(0,224,208,.12); }
+  .auto-season.on .as-dot { background:var(--c); box-shadow:0 0 12px var(--c); }
 
   .season-bar {
     display:flex; flex-direction:column; gap:5px;
-    background:rgba(255,255,255,.1);
-    border:1px solid rgba(255,255,255,.18);
+    background:linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.06));
+    border:1px solid rgba(255,255,255,.26);
     border-radius:26px; padding:5px;
-    backdrop-filter:blur(24px) saturate(180%);
-    -webkit-backdrop-filter:blur(24px) saturate(180%);
-    box-shadow:0 8px 28px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.2);
+    backdrop-filter:blur(32px) saturate(200%);
+    -webkit-backdrop-filter:blur(32px) saturate(200%);
+    box-shadow:0 12px 36px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35);
     position:relative;
   }
   .season-thumb {
     position:absolute; top:5px; left:5px;
     width:44px; height:44px; border-radius:22px;
     background:linear-gradient(135deg, rgba(124,92,255,.98), rgba(0,224,208,.98));
-    box-shadow:0 6px 20px rgba(124,92,255,.7), 0 0 0 4px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.35);
-    transition:transform .55s cubic-bezier(.22,1,.36,1);
+    box-shadow:0 6px 22px rgba(124,92,255,.7), 0 0 0 4px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .6s cubic-bezier(.22,1,.36,1);
+    will-change:transform;
     z-index:0;
   }
   .season-btn {
@@ -116,39 +128,57 @@
   /* ===== 头部名片 ===== */
   .head { display:flex; align-items:center; gap:16px; margin-bottom:26px; }
   .avatar {
-    width:72px; height:72px; border-radius:20px; flex-shrink:0;
+    width:76px; height:76px; border-radius:22px; flex-shrink:0;
     background:var(--grad); display:flex; align-items:center; justify-content:center;
     overflow:hidden;
-    box-shadow:0 10px 28px rgba(124,92,255,.5);
+    box-shadow:0 12px 32px rgba(124,92,255,.55), 0 0 0 1px rgba(255,255,255,.1);
     position:relative;
+  }
+  .avatar::before {
+    content:""; position:absolute; inset:0; border-radius:22px; z-index:1;
+    background:linear-gradient(160deg, rgba(255,255,255,.22), transparent 45%);
+    pointer-events:none;
   }
   .avatar img { width:100%; height:100%; object-fit:cover; display:block; }
   .avatar::after {
-    content:""; position:absolute; inset:-3px; border-radius:22px;
-    border:1px solid rgba(255,255,255,.15);
+    content:""; position:absolute; inset:-3px; border-radius:24px;
+    border:1px solid rgba(255,255,255,.18);
   }
   .head .info { flex:1; min-width:0; }
-  .head .name { font-size:24px; font-weight:900; letter-spacing:.5px; }
+  .head .name { font-size:25px; font-weight:900; letter-spacing:.5px; }
   .head .name .badge {
     display:inline-block; vertical-align:middle; margin-left:8px;
     font-size:11px; font-weight:700; color:var(--c);
-    border:1px solid rgba(0,224,208,.4); border-radius:6px; padding:1px 7px;
+    border:1px solid rgba(0,224,208,.45); border-radius:6px; padding:1px 7px;
+    background:rgba(0,224,208,.08);
   }
-  .head .role { color:var(--sub); font-size:13px; margin-top:3px; }
+  .head .role { color:var(--sub); font-size:13px; margin-top:4px; letter-spacing:.5px; }
 
   /* ===== 一句话介绍 ===== */
   .intro {
-    background:linear-gradient(120deg, rgba(124,92,255,.12), rgba(0,224,208,.12));
-    border:1px solid var(--line); border-radius:16px; padding:18px 16px; margin-bottom:24px;
+    background:linear-gradient(120deg, rgba(124,92,255,.14), rgba(0,224,208,.14));
+    border:1px solid var(--line-strong); border-radius:18px; padding:18px 16px; margin-bottom:24px;
+    backdrop-filter:var(--glass); -webkit-backdrop-filter:var(--glass);
+    box-shadow:0 8px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.08);
   }
   .intro p { font-size:14px; color:var(--txt); }
   .intro .hl { background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:700; }
 
   /* ===== 数据条 ===== */
-  .stats { display:flex; margin-bottom:26px; }
-  .stat { flex:1; text-align:center; }
-  .stat b { font-size:20px; font-weight:800; display:block; }
-  .stat b.g { color:var(--c); } .stat b.p { color:var(--p); }
+  .stats {
+    display:flex; margin-bottom:26px;
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:16px 8px;
+    backdrop-filter:var(--glass); -webkit-backdrop-filter:var(--glass);
+    box-shadow:0 8px 24px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .stat { flex:1; text-align:center; position:relative; }
+  .stat + .stat::before {
+    content:""; position:absolute; left:0; top:20%; height:60%; width:1px;
+    background:var(--line-strong);
+  }
+  .stat b { font-size:20px; font-weight:800; display:block; letter-spacing:.3px; }
+  .stat b.g { color:var(--c); } .stat b.p { color:#9d8bff; }
   .stat span { font-size:11px; color:var(--sub); }
 
   /* ===== 区块标题 ===== */
@@ -159,11 +189,21 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
   .chip {
     font-size:13px; color:var(--txt); background:var(--card);
-    border:1px solid var(--line); border-radius:20px; padding:7px 14px;
+    border:1px solid var(--line-strong); border-radius:20px; padding:8px 16px;
+    backdrop-filter:var(--glass); -webkit-backdrop-filter:var(--glass);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+    transition:transform .2s, border-color .2s;
   }
+  .chip:active { transform:scale(.96); border-color:rgba(124,92,255,.5); }
 
   /* ===== 服务与报价 ===== */
-  .svc { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .svc {
+    background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px;
+    backdrop-filter:var(--glass); -webkit-backdrop-filter:var(--glass);
+    box-shadow:0 8px 22px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.06);
+    transition:transform .2s, border-color .2s;
+  }
+  .svc:active { transform:scale(.99); border-color:rgba(0,224,208,.4); }
   .svc .row { display:flex; align-items:center; justify-content:space-between; }
   .svc h4 { font-size:15px; font-weight:700; }
   .svc .price { font-size:16px; font-weight:800; color:var(--c); }
@@ -173,33 +213,244 @@
   /* ===== 作品集（3 个小图标） ===== */
   .works { display:flex; justify-content:center; gap:18px; }
   .work {
-    width:64px; height:64px; border-radius:16px; background:var(--grad);
+    width:64px; height:64px; border-radius:18px; background:var(--grad);
     cursor:pointer; position:relative; display:flex; align-items:center; justify-content:center;
     overflow:hidden;
-    box-shadow:0 10px 24px rgba(124,92,255,.45);
-    transition:transform .28s cubic-bezier(.32,1.4,.36,1), box-shadow .28s;
+    box-shadow:0 12px 26px rgba(124,92,255,.5), 0 0 0 1px rgba(255,255,255,.1);
+    transition:transform .32s cubic-bezier(.34,1.56,.64,1), box-shadow .32s;
   }
-  .work:active { transform:scale(.92); box-shadow:0 6px 14px rgba(124,92,255,.4); }
-  .work .play { color:#fff; font-size:22px; padding-left:3px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+  .work::before {
+    content:""; position:absolute; inset:0; z-index:1;
+    background:linear-gradient(160deg, rgba(255,255,255,.25), transparent 45%);
+    pointer-events:none;
+  }
+  .work:active { transform:scale(.9); box-shadow:0 6px 16px rgba(124,92,255,.4); }
+  .work .play { color:#fff; font-size:22px; padding-left:3px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.3)); position:relative; z-index:2; }
   .work-img img { width:100%; height:100%; object-fit:cover; display:block; }
   .work-label { margin-top:12px; font-size:12px; color:var(--sub); text-align:center; }
 
-  /* ===== 底部固定 CTA ===== */
+  /* ===== 固定 CTA（屏幕中间偏下，不随滚动移动） ===== */
   .fixed-cta {
-    position:fixed; left:20px; right:20px; bottom:calc(env(safe-area-inset-bottom) + 16px);
+    position:fixed; left:50%; right:auto;
+    bottom:10%;
+    transform:translateX(-50%);
     z-index:5; display:flex; align-items:center; justify-content:center; gap:10px;
-    padding:16px; border:none; border-radius:18px; background:var(--grad);
+    padding:16px 34px; border:none; border-radius:18px; background:var(--grad);
     color:#fff; font-size:16px; font-weight:800; letter-spacing:1px; cursor:pointer;
-    box-shadow:0 10px 30px rgba(0,224,208,.4); animation:pulse 2.6s ease-in-out infinite;
-    max-width:460px; margin:0 auto; left:50%; transform:translateX(-50%);
+    box-shadow:0 12px 34px rgba(0,224,208,.45); animation:pulse 2.8s ease-in-out infinite;
+    overflow:hidden;
   }
-  @keyframes pulse { 50% { box-shadow:0 10px 42px rgba(124,92,255,.55); } }
+  .fixed-cta::after {
+    content:""; position:absolute; top:0; left:-80%; width:50%; height:100%;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+    transform:skewX(-20deg); animation:sheen 3.6s ease-in-out infinite;
+  }
+  @keyframes sheen { 60%,100% { left:130%; } }
+  @keyframes pulse { 50% { box-shadow:0 12px 44px rgba(124,92,255,.6); } }
   .fixed-cta .qq-ico {
     display:inline-block; width:20px; height:20px; border-radius:6px; background:#fff;
     color:#12b7f5; font-weight:900; font-size:14px; text-align:center; line-height:20px;
   }
 
   .foot { text-align:center; font-size:11px; color:#5a5a72; margin-top:30px; }
+
+  /* ===== 底部音乐播放器（灵动岛式胶囊） ===== */
+  .music-player {
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom) + 8px);
+    z-index:5;
+    display:flex; align-items:center; gap:10px;
+    padding:10px 14px;
+    background:linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.08));
+    border:1px solid rgba(255,255,255,.28);
+    border-radius:24px;
+    backdrop-filter:blur(36px) saturate(200%);
+    -webkit-backdrop-filter:blur(36px) saturate(200%);
+    box-shadow:0 14px 40px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.4);
+    cursor:pointer;
+    transition:transform .3s cubic-bezier(.22,1,.36,1);
+  }
+  .mp-play, .mp-next {
+    width:36px; height:36px; border-radius:11px; border:none; flex-shrink:0;
+    background:linear-gradient(135deg, rgba(124,92,255,.9), rgba(0,224,208,.9));
+    color:#fff; font-size:15px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 14px rgba(124,92,255,.45), inset 0 1px 0 rgba(255,255,255,.3);
+    transition:transform .18s cubic-bezier(.32,1.4,.36,1);
+  }
+  .mp-play:active, .mp-next:active { transform:scale(.9); }
+  .mp-info { flex:1; min-width:0; cursor:pointer; }
+  .mp-title { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mp-artist { font-size:11px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* ===== 展开的大音乐面板（从胶囊位置放大弹出） ===== */
+  .mpanel-backdrop {
+    position:fixed; inset:0; z-index:29;
+    background:rgba(0,0,0,.35);
+    opacity:0; pointer-events:none;
+    transition:opacity .5s ease;
+  }
+  .mpanel-backdrop.show { opacity:1; pointer-events:auto; }
+  .music-panel {
+    position:fixed; left:0; right:0; bottom:0; z-index:30;
+    transform:scale(.08);
+    opacity:0;
+    transition:transform .85s cubic-bezier(.22,1,.36,1), opacity .55s ease;
+    pointer-events:none;
+    will-change:transform,opacity;
+  }
+  .music-panel.show { transform:scale(1); opacity:1; pointer-events:auto; }
+  .mpanel-inner {
+    background:linear-gradient(170deg, rgba(34,34,58,.92), rgba(8,8,20,.97));
+    backdrop-filter:blur(20px) saturate(160%);
+    -webkit-backdrop-filter:blur(20px) saturate(160%);
+    border-top:1px solid rgba(255,255,255,.16);
+    border-radius:32px 32px 0 0;
+    padding:12px 20px calc(env(safe-area-inset-bottom) + 20px);
+    box-shadow:0 -24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12);
+    display:flex; flex-direction:column; align-items:stretch; gap:10px;
+    min-height:30vh;               /* 约 1/3 */
+    max-height:34vh;
+    overflow:hidden;
+  }
+  .mpanel-grabber {
+    width:44px; height:6px; border-radius:3px; background:rgba(255,255,255,.28);
+    cursor:pointer;
+    flex-shrink:0;
+    transition:background .2s;
+  }
+  .mpanel-grabber:active { background:rgba(255,255,255,.5); }
+  .mpanel-head {
+    width:100%; display:flex; align-items:center; justify-content:center;
+    position:relative; padding:4px 0;
+    flex-shrink:0;
+  }
+  .mpanel-close {
+    position:absolute; right:0; top:0;
+    width:30px; height:30px; border-radius:50%; border:none;
+    background:rgba(255,255,255,.12); color:#fff; font-size:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    transition:background .2s, transform .2s;
+  }
+  .mpanel-close:active { background:rgba(255,255,255,.25); transform:scale(.9); }
+
+  /* 封面 + 文字 并排 */
+  .mpanel-row {
+    display:flex; align-items:center; gap:14px;
+    flex-shrink:0;
+  }
+  /* 黑胶唱片旋转圆盘 */
+  .mpanel-cover {
+    width:68px; height:68px; border-radius:50%;
+    background:radial-gradient(circle, #1a1a1a 0%, #0d0d0d 60%, #000 100%);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; position:relative;
+    box-shadow:0 10px 28px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1);
+    transform:scale(.6); opacity:0;
+    transition:transform .6s cubic-bezier(.34,1.4,.64,1) .1s, opacity .45s ease .1s;
+  }
+  /* 唱片纹路 */
+  .mpanel-cover::before {
+    content:""; position:absolute; inset:6px; border-radius:50%;
+    background:repeating-radial-gradient(circle, rgba(255,255,255,.05) 0 2px, transparent 2px 4px);
+    pointer-events:none;
+  }
+  .mpanel-disc {
+    width:40px; height:40px; border-radius:50%;
+    overflow:hidden; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .mpanel-disc img {
+    width:100%; height:100%; object-fit:cover; display:block;
+  }
+  /* 中心孔 */
+  .mpanel-disc::after {
+    content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:8px; height:8px; border-radius:50%; background:#fff;
+    box-shadow:0 0 0 2px #000;
+  }
+  .music-panel.show .mpanel-cover { transform:scale(1); opacity:1; }
+  /* 播放时旋转 */
+  .mpanel-cover.playing .mpanel-disc {
+    animation:discSpin 12s linear infinite;
+  }
+  @keyframes discSpin {
+    from { transform:rotate(0deg); }
+    to   { transform:rotate(360deg); }
+  }
+  .mpanel-meta {
+    flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;
+    transform:translateY(12px); opacity:0;
+    transition:transform .55s cubic-bezier(.34,1.4,.64,1) .18s, opacity .45s ease .18s;
+  }
+  .music-panel.show .mpanel-meta { transform:translateY(0); opacity:1; }
+  .mpanel-title {
+    font-size:17px; font-weight:800; letter-spacing:.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .mpanel-artist {
+    font-size:12px; color:var(--sub); letter-spacing:.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* 当前句小歌词（跑马灯：从右往左滚动） */
+  .mpanel-current-line {
+    font-size:13px; color:var(--c);
+    min-height:18px; line-height:1.3;
+    white-space:nowrap; overflow:hidden;
+    position:relative;
+  }
+  .mpanel-current-line .line-inner {
+    display:inline-block; white-space:nowrap;
+    animation:marquee-in .5s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes marquee-in {
+    from { transform:translateX(100%); opacity:0; }
+    to   { transform:translateX(0); opacity:1; }
+  }
+
+  /* 进度条 */
+  .mpanel-progress {
+    width:100%; display:flex; align-items:center; gap:10px;
+    flex-shrink:0;
+    opacity:0;
+    transition:opacity .45s ease .32s;
+  }
+  .music-panel.show .mpanel-progress { opacity:1; }
+  .mpanel-time-cur, .mpanel-time-total {
+    font-size:11px; color:var(--sub); font-variant-numeric:tabular-nums; flex-shrink:0;
+  }
+  .mpanel-bar {
+    flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.15);
+    position:relative; cursor:pointer;
+  }
+  .mpanel-bar-fill {
+    position:absolute; left:0; top:0; height:100%; width:0;
+    background:var(--grad); border-radius:2px;
+  }
+  .mpanel-bar-thumb {
+    position:absolute; top:50%; transform:translate(-50%,-50%);
+    width:12px; height:12px; border-radius:50%; background:#fff;
+    box-shadow:0 1px 6px rgba(0,0,0,.4);
+    left:0%;
+  }
+  .mpanel-controls {
+    display:flex; align-items:center; justify-content:center; gap:26px; margin-top:2px; flex-shrink:0;
+    transform:translateY(16px); opacity:0;
+    transition:transform .55s cubic-bezier(.34,1.4,.64,1) .34s, opacity .45s ease .34s;
+  }
+  .music-panel.show .mpanel-controls { transform:translateY(0); opacity:1; }
+  .mpanel-btn {
+    width:46px; height:46px; border-radius:50%; border:none;
+    background:rgba(255,255,255,.1); color:#fff; font-size:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .mpanel-playbig {
+    width:64px; height:64px; border-radius:50%; border:none;
+    background:var(--grad); color:#fff; font-size:24px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 24px rgba(124,92,255,.5);
+  }
 
   .modal {
     display:none; position:fixed; inset:0; z-index:10; background:rgba(0,0,0,.65);
@@ -257,6 +508,7 @@
 </head>
 <body>
 <canvas id="stars"></canvas>
+<canvas id="lyricCanvas"></canvas>
 <div class="aurora a1"></div>
 <div class="aurora a2"></div>
 
@@ -340,6 +592,53 @@
   <span class="qq-ico">Q</span> 找我剪辑
 </button>
 
+<!-- 底部音乐播放器（灵动岛式胶囊） -->
+<div class="music-player" id="musicPlayer">
+  <button class="mp-play" id="mpPlay">▶</button>
+  <div class="mp-info" id="mpInfo">
+    <div class="mp-title" id="mpTitle">音乐名称</div>
+    <div class="mp-artist" id="mpArtist">歌手</div>
+  </div>
+  <button class="mp-next" id="mpNext">⏭</button>
+</div>
+<audio id="musicAudio"></audio>
+
+<!-- 展开的大音乐面板（类似灵动岛展开） -->
+<div class="mpanel-backdrop" id="mpanelBackdrop"></div>
+<div class="music-panel" id="musicPanel">
+  <div class="mpanel-inner">
+    <div class="mpanel-head">
+      <div class="mpanel-grabber" id="mpanelGrabber"></div>
+      <button class="mpanel-close" id="mpanelClose">×</button>
+    </div>
+    <div class="mpanel-row">
+      <div class="mpanel-cover" id="mpanelCover">
+        <div class="mpanel-disc">
+          <img id="mpanelCoverImg" src="" alt="封面">
+        </div>
+      </div>
+      <div class="mpanel-meta">
+        <div class="mpanel-title" id="mpanelTitle">音乐名称</div>
+        <div class="mpanel-artist" id="mpanelArtist">歌手</div>
+        <div class="mpanel-current-line" id="mpanelCurrentLine">♪</div>
+      </div>
+    </div>
+    <div class="mpanel-progress">
+      <div class="mpanel-time-cur" id="mpanelTimeCur">00:00</div>
+      <div class="mpanel-bar" id="mpanelBar">
+        <div class="mpanel-bar-fill" id="mpanelBarFill"></div>
+        <div class="mpanel-bar-thumb" id="mpanelBarThumb"></div>
+      </div>
+      <div class="mpanel-time-total" id="mpanelTimeTotal">00:00</div>
+    </div>
+    <div class="mpanel-controls">
+      <button class="mpanel-btn" id="mpanelPrev">⏮</button>
+      <button class="mpanel-playbig" id="mpanelPlay">▶</button>
+      <button class="mpanel-btn" id="mpanelNext">⏭</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="modal">
   <div class="modal-box">
     <h3>QQ 号（复制添加）</h3>
@@ -406,6 +705,8 @@
 
   function resize(){ W = cvs.width = innerWidth; H = cvs.height = innerHeight; }
 
+  // 切换季节时的淡入淡出过渡
+  var fadeAlpha = 1, fadeTarget = 1, fading = false;
   function makeParticle(){
     var s = SEASONS[currentSeason];
     var base = {
@@ -430,6 +731,11 @@
 
   function draw(){
     ctx.clearRect(0,0,W,H);
+    // 音乐播放时冻结四季粒子（不绘制、不移动）
+    if (window.seasonFrozen) {
+      requestAnimationFrame(draw);
+      return;
+    }
     var img = imgs[currentSeason];
     var th = SEASON_H[currentSeason];
     for (var i=0;i<particles.length;i++){
@@ -447,10 +753,15 @@
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
-        ctx.globalAlpha = 0.5;
+        ctx.globalAlpha = 0.5 * fadeAlpha;
         ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
         ctx.restore();
       }
+    }
+    // 淡入淡出过渡
+    if (fading) {
+      if (Math.abs(fadeAlpha - fadeTarget) < 0.03) { fadeAlpha = fadeTarget; fading = false; }
+      else fadeAlpha += (fadeTarget - fadeAlpha) * 0.15;
     }
     requestAnimationFrame(draw);
   }
@@ -462,7 +773,12 @@
   var SEASON_ORDER = ["spring","summer","autumn","winter"];
   function setSeason(s){
     currentSeason = s;
-    initParticles();
+    // 淡出旧素材 → 换成新素材 → 淡入，让切换更平滑
+    fadeTarget = 0; fading = true;
+    setTimeout(function(){
+      initParticles();
+      fadeTarget = 1; fading = true;
+    }, 180);
     document.querySelectorAll(".season-btn").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-s")===s);
     });
@@ -476,27 +792,33 @@
   document.getElementById("sbAutumn").addEventListener("click", function(){ autoSeason=false; updateAutoUI(); setSeason("autumn"); });
   document.getElementById("sbWinter").addEventListener("click", function(){ autoSeason=false; updateAutoUI(); setSeason("winter"); });
 
-  /* 滑动切换季节（在季节栏上上下滑动） */
+  /* 滑动切换季节（在季节栏上上下滑动，带惯性阈值） */
   var seasonBar = document.querySelector(".season-bar");
-  var touchY = null;
-  seasonBar.addEventListener("touchstart", function(e){ touchY = e.touches[0].clientY; }, {passive:true});
+  var touchY = null, touchT = null;
+  seasonBar.addEventListener("touchstart", function(e){ touchY = e.touches[0].clientY; touchT = Date.now(); }, {passive:true});
   seasonBar.addEventListener("touchmove", function(e){ e.preventDefault(); }, {passive:false});
   seasonBar.addEventListener("touchend", function(e){
     if (touchY === null) return;
     var endY = e.changedTouches[0].clientY;
     var dy = endY - touchY;
+    var dt = Date.now() - touchT;
     var idx = SEASON_ORDER.indexOf(currentSeason);
-    if (Math.abs(dy) > 30) {
-      if (dy > 0) idx = Math.max(0, idx - 1);          // 向上滑 → 上一个
-      else idx = Math.min(SEASON_ORDER.length - 1, idx + 1); // 向下滑 → 下一个
+    // 快速滑动（速度快）或位移足够都触发
+    if (Math.abs(dy) > 30 || (Math.abs(dy) > 12 && dt < 250)) {
+      if (dy > 0) idx = Math.max(0, idx - 1);
+      else idx = Math.min(SEASON_ORDER.length - 1, idx + 1);
       autoSeason = false; updateAutoUI();
       setSeason(SEASON_ORDER[idx]);
     }
     touchY = null;
   });
-  // 鼠标滚轮也支持（电脑上）
+  // 鼠标滚轮也支持（电脑上，带节流）
+  var wheelLock = false;
   seasonBar.addEventListener("wheel", function(e){
     e.preventDefault();
+    if (wheelLock) return;
+    wheelLock = true;
+    setTimeout(function(){ wheelLock = false; }, 180);
     var idx = SEASON_ORDER.indexOf(currentSeason);
     if (e.deltaY > 0) idx = Math.min(SEASON_ORDER.length-1, idx+1);
     else idx = Math.max(0, idx-1);
@@ -520,6 +842,516 @@
     updateAutoUI();
     if (autoSeason) setSeason(seasonByMonth());
   });
+
+  /* ===== 音乐播放器 ===== */
+  // 音乐名单：{ title: 歌名, artist: 歌手, url: 音频地址, lyrics: [歌词数组] }
+  var MUSIC_LIST = [
+    { title: "我只能离开", artist: "颜人中", url: "song1.mp3", cover: "cover1.jpg", lyrics: [
+      [15.21, "那些模糊破旧回忆"],
+      [19.44, "故事已归零"],
+      [22.17, "已经没有人会在意"],
+      [29.19, "视线停留在你倒影"],
+      [33.54, "爱不再清晰"],
+      [37.11, "不再有意义"],
+      [41.61, "我循着你的眼神痕迹"],
+      [46.02, "怎么不断提醒"],
+      [49.50, "所有那些曾经复杂的旋律"],
+      [55.68, "陷在这漩涡之间没办法逃离"],
+      [62.70, "忘不掉的"],
+      [65.40, "是先离开的"],
+      [68.94, "我是没有资格"],
+      [72.12, "挽留你的双手"],
+      [74.85, "紧紧拥抱着你的冷漠没力气"],
+      [81.36, "揭开所有你留的难题"],
+      [87.51, "想念你的呼吸"],
+      [91.56, "我才失去你给的那些难忘的"],
+      [100.44, "一瞬间掉落的泪只想牵着你不放"],
+      [107.40, "什么都没说不能够再重头"],
+      [116.58, "我只能离开"],
+      [119.31, "我循着你的眼神痕迹"],
+      [123.66, "怎么不断提醒"],
+      [127.17, "所有那些曾经复杂的旋律"],
+      [133.32, "陷在这漩涡之间"],
+      [136.95, "没办法逃离"],
+      [140.40, "忘不掉的是先离开的"],
+      [146.58, "我是没有资格"],
+      [149.85, "挽留你的双手"],
+      [152.46, "紧紧拥抱着你的冷漠没力气"],
+      [159.06, "揭开所有你留的难题"],
+      [165.12, "想念你的呼吸"],
+      [171.36, "我才失去你给的"],
+      [174.90, "那些难忘的"],
+      [178.05, "一瞬间掉落的泪只想牵着你不放"],
+      [185.04, "什么都没说"],
+      [188.70, "不能够再重头"],
+      [199.68, "我才失去你给的"],
+      [203.10, "那些难忘的"],
+      [206.25, "一瞬间掉落的泪只想牵着你不放"],
+      [213.30, "什么都就这样不能再一次重头"],
+      [222.51, "我只能离开"]
+    ] },
+    { title: "我不难过",   artist: "孙燕姿", url: "song2.mp3", cover: "cover2.jpg", lyrics: [
+      [31.42, "又站在你家的门口"],
+      [34.57, "我们重复沉默"],
+      [37.64, "这样子单方面的守候"],
+      [41.45, "还能多久"],
+      [46.75, "终于你开口向我诉说"],
+      [50.09, "她有多温柔"],
+      [52.82, "虽然你还握着我的手"],
+      [56.56, "但我已不在你心中"],
+      [61.44, "我真的懂"],
+      [64.63, "你不是喜新厌旧"],
+      [68.69, "是我没有"],
+      [71.88, "陪在你身边"],
+      [73.69, "当你寂寞时候"],
+      [77.32, "别再看着我"],
+      [79.69, "说着你爱过"],
+      [82.19, "别太伤痛"],
+      [84.00, "我不难过"],
+      [85.25, "这不算什么"],
+      [87.06, "只是为什么眼泪会流"],
+      [90.13, "我也不懂"],
+      [91.32, "就让我走"],
+      [94.44, "让我开始享受自由"],
+      [98.75, "回忆很多"],
+      [101.88, "你的影子也会充满我生活"],
+      [107.19, "我并不懦弱"],
+      [109.82, "你比谁都懂"],
+      [112.13, "虽然寂寞"],
+      [113.82, "这会是我"],
+      [117.50, "最后的宽容"],
+      [135.75, "终于你开口向我诉说"],
+      [139.13, "她有多温柔"],
+      [141.69, "虽然你还握着我的手"],
+      [145.31, "但我已不在你心中"],
+      [149.75, "我真的懂"],
+      [152.94, "你不是喜新厌旧"],
+      [157.19, "是我没有"],
+      [160.31, "陪在你身边"],
+      [162.00, "当你寂寞时候"],
+      [165.50, "别再看着我"],
+      [168.13, "说着你爱过"],
+      [170.69, "别太伤痛"],
+      [172.56, "我不难过"],
+      [173.56, "这不算什么"],
+      [175.44, "只是为什么眼泪会流"],
+      [178.13, "我也不懂"],
+      [179.70, "就让我走"],
+      [183.07, "让我开始享受自由"],
+      [187.20, "回忆很多"],
+      [190.32, "你的影子也会充满我生活"],
+      [195.63, "我并不懦弱"],
+      [198.13, "你比谁都懂"],
+      [200.38, "虽然寂寞"],
+      [202.01, "这会是我"],
+      [205.51, "最后的宽容"],
+      [210.09, "抱紧我"],
+      [211.84, "再抱紧我"],
+      [213.71, "这一份感动"],
+      [215.40, "请你让我留在胸口"],
+      [217.96, "别再说是你的错"],
+      [221.15, "爱到了尽头"],
+      [222.83, "是非对错"],
+      [223.90, "就让它随风"],
+      [225.15, "忘了所有"],
+      [228.77, "过得比你快活"],
+      [233.02, "我真的懂"],
+      [235.83, "你不是喜新厌旧"],
+      [239.96, "是我没有"],
+      [243.23, "陪在你身边"],
+      [244.80, "当你寂寞时候"],
+      [248.61, "别再看着我"],
+      [250.98, "说着你爱过"],
+      [253.54, "别太伤痛"],
+      [255.29, "我不难过"],
+      [256.42, "这不算什么"],
+      [258.17, "只是为什么眼泪会流"],
+      [261.23, "我也不懂"],
+      [262.61, "不要再说"],
+      [265.79, "或许这是最好的结果"],
+      [270.04, "现在分手"],
+      [273.23, "总好过你不爱我一拖再拖"],
+      [278.48, "松开你的手"],
+      [280.92, "离开你左右"],
+      [283.35, "我向前走"],
+      [284.98, "这会是我"],
+      [288.54, "真正的解脱"]
+    ] },
+    { title: "我看过",     artist: "周星星", url: "song3.mp3", cover: "cover3.jpg", lyrics: [
+      [10.77, "你的回答都犹豫了一下"],
+      [19.07, "在我面前怎么开始害怕说错话"],
+      [26.50, "你在眺望窗外无关的景象"],
+      [33.89, "保持沉默和你的优雅"],
+      [41.26, "想陪你假装没事"],
+      [45.33, "天真把分开延迟"],
+      [49.21, "现实却比我们诚实"],
+      [57.15, "我看过你说好一辈子"],
+      [60.79, "我看过你的无微不至"],
+      [64.63, "我看过你说想要时间停止"],
+      [68.53, "拉着我的手喊我名字"],
+      [72.54, "我看过你说谎的方式"],
+      [76.27, "我看过爱情自然变质"],
+      [80.06, "就算错过这样到此为止"],
+      [87.73, "至少我看过你爱我的样子"],
+      [94.18, "沉默空气戳破你的心事"],
+      [97.49, "你难过伤心又有几次"],
+      [101.70, "你脸上的陌生表情是你给的诠释"],
+      [107.70, "我看着你飘忽的心思"],
+      [111.08, "也看见我无谓的坚持"],
+      [115.00, "亲爱的不要再说你还爱我"],
+      [118.81, "因为看过你爱我的样子"],
+      [122.91, "我看过的最美的落日"],
+      [126.45, "是你陪我看海的样子"],
+      [130.39, "就算错过这样到此为止"],
+      [138.03, "至少我看过你爱我的样子"]
+    ] },
+    { title: "命运",       artist: "家家",   url: "song4.mp3", cover: "cover4.jpg", lyrics: [
+      [14.47, "能不能蒙上眼睛 就可以不伤心"],
+      [21.59, "能不能脱下面具 还可以很狠心"],
+      [28.46, "如果不是遇见你 我不可能相信"],
+      [35.45, "生命有一种一定 一定要爱下去"],
+      [43.82, "爱可以相知相许 相依为命"],
+      [47.56, "却听天由命"],
+      [50.68, "爱可以心有灵犀 动魄惊心"],
+      [54.55, "却难以抗拒流星的宿命"],
+      [60.73, "我属于 你的注定"],
+      [64.78, "不属于 我的命运"],
+      [68.59, "不要命 不要清醒"],
+      [71.59, "还有梦能紧紧抱着你"],
+      [75.08, "爱写出 我的诗经"],
+      [79.09, "算不出 我的命运"],
+      [82.32, "你给我的命 下一辈子再还你"],
+      [93.80, "如果能如影随形"],
+      [96.61, "谁愿意一意孤行"],
+      [100.69, "如果能变成蚂蚁"],
+      [103.84, "我愿意趋近于零"],
+      [108.02, "冥冥中明明是你"],
+      [111.14, "明明还不死心"],
+      [115.01, "生命是一个谜语"],
+      [118.00, "因为你而悬疑"],
+      [121.75, "最初的一心一意 深信不疑"],
+      [125.61, "不能没有你"],
+      [128.59, "最后的情非得已 身不由己"],
+      [132.84, "当物换星移 今夕是何夕"],
+      [139.46, "我属于 你的注定"],
+      [143.30, "不属于 我的命运"],
+      [146.01, "不要命 不要清醒"],
+      [149.88, "还有梦能紧紧抱着你"],
+      [153.31, "爱写出 我的诗经"],
+      [157.09, "算不出 我的命运"],
+      [161.09, "你给我的命 下一辈子再还你"],
+      [182.09, "我属于 你的注定"],
+      [185.24, "不属于 我的命运"],
+      [188.61, "不要命 不离不弃"],
+      [192.49, "暴风雨里静静的运行"],
+      [195.97, "爱写出 我的诗经"],
+      [199.53, "算不出 我的命运"],
+      [203.48, "你借我的命 还给天地还给你"]
+    ] }
+  ];
+  var musicIdx = 0;
+  var musicAudio = document.getElementById("musicAudio");
+  var mpPlay = document.getElementById("mpPlay");
+  var mpTitle = document.getElementById("mpTitle");
+  var mpArtist = document.getElementById("mpArtist");
+
+  // 歌词雪花飘落 canvas
+  var lcvs = document.getElementById("lyricCanvas");
+  var lctx = lcvs.getContext("2d");
+  var lyricItems = [];
+  var lyricRunning = false;
+
+  function resizeLyric(){
+    lcvs.width = innerWidth; lcvs.height = innerHeight;
+  }
+  resizeLyric();
+  addEventListener("resize", resizeLyric);
+
+  // 当前已飘落的歌词句索引
+  var lyricSentIdx = -1;
+  var lyricLinePool = [];  // 当前屏幕上飘落的歌词
+  var lyricAlt = 0;        // 用于左右交替错位
+
+  function spawnLyricLine(text){
+    var fs = 18;
+    lctx.font = fs + "px -apple-system, sans-serif";
+    var tw = lctx.measureText(text).width;
+    // 水平居中，加上左右交替的小偏移（让歌词错落、不平行）
+    var offset = (lyricAlt % 2 === 0 ? -1 : 1) * (12 + Math.random() * 18);
+    lyricAlt++;
+    return {
+      text: text,
+      x: (innerWidth - tw) / 2 + offset,
+      y: lcvs.height * 0.26 + Math.random() * 70,
+      baseVy: 0.18 + Math.random() * 0.12,  // 基础慢速
+      vy: 0,
+      drift: (Math.random() * 2 - 1) * 0.4,
+      phase: Math.random() * Math.PI * 2,
+      size: fs,
+      alpha: 0,          // 从透明淡入
+      tw: tw,
+      life: 0
+    };
+  }
+
+  function initLyrics(){
+    lyricItems = [];
+    lyricLinePool = [];
+    lyricSentIdx = -1;
+    lyricAlt = 0;
+    if (MUSIC_LIST.length === 0) return;
+  }
+
+  function drawLyrics(){
+    lctx.clearRect(0, 0, lcvs.width, lcvs.height);
+    if (!lyricRunning) return;
+
+    // 根据播放时间，判断当前该唱到哪一句
+    var m = MUSIC_LIST[musicIdx];
+    var lines = (m.lyrics && m.lyrics.length) ? m.lyrics : null;
+    if (lines) {
+      var t = musicAudio.currentTime || 0;
+      var cur = -1;
+      for (var k = 0; k < lines.length; k++) {
+        // lines[k] 是 [时间, 文字]
+        if (t >= lines[k][0]) cur = k;
+      }
+      // 新唱到的句，且没飘过 → 生成飘落歌词
+      if (cur > lyricSentIdx && cur >= 0) {
+        lyricSentIdx = cur;
+        lyricLinePool.push(spawnLyricLine(lines[cur][1]));
+      }
+    }
+
+    // 绘制飘落中的歌词
+    for (var i = lyricLinePool.length - 1; i >= 0; i--) {
+      var it = lyricLinePool[i];
+      it.life += 1;
+
+      // 淡入：前 30 帧 alpha 从 0 → 目标值
+      var fadeIn = Math.min(1, it.life / 30);
+      // 缓动速度：起步稍快，之后匀速慢飘
+      it.vy += (it.baseVy - it.vy) * 0.06;
+      it.y += it.vy;
+      it.phase += 0.012;
+      // 摆动幅度随时间渐稳
+      var sway = Math.sin(it.phase) * 0.4 * it.drift;
+      it.x += sway * 0.6;
+
+      // 飘出屏幕底部或活太久就移除
+      if (it.y > lcvs.height + 60 || it.life > 2400) {
+        lyricLinePool.splice(i, 1);
+        continue;
+      }
+      // 淡出：临近屏幕底部时慢慢变淡（基础透明度 60%）
+      var a = Math.max(0, 1 - Math.max(0, (it.y / lcvs.height) - 0.55) * 1.4);
+      a = a * 0.6 * fadeIn;
+      lctx.font = it.size + "px -apple-system, sans-serif";
+      lctx.fillStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+      lctx.shadowColor = "rgba(0,224,208,.45)";
+      lctx.shadowBlur = 5;
+      lctx.fillText(it.text, it.x, it.y);
+      lctx.shadowBlur = 0;
+    }
+    requestAnimationFrame(drawLyrics);
+  }
+
+  function startLyrics(){
+    initLyrics();
+    lyricRunning = true;
+    drawLyrics();
+  }
+  function stopLyrics(){
+    lyricRunning = false;
+    lctx.clearRect(0, 0, lcvs.width, lcvs.height);
+  }
+
+  // 音乐播放时暂停四季粒子
+  function setSeasonFrozen(frozen){
+    // 用一个全局开关，四季绘制循环里检查
+    window.seasonFrozen = frozen;
+  }
+
+  function loadMusic(i){
+    if (MUSIC_LIST.length === 0) {
+      mpTitle.textContent = "暂无音乐";
+      mpArtist.textContent = "";
+      return;
+    }
+    musicIdx = (i + MUSIC_LIST.length) % MUSIC_LIST.length;
+    var m = MUSIC_LIST[musicIdx];
+    mpTitle.textContent = m.title;
+    mpArtist.textContent = m.artist;
+    lastLyricIdx = -1;   // 重置歌词索引，切歌后重新触发跑马灯
+    updatePanelText();
+    if (m.url) {
+      musicAudio.src = m.url;
+      musicAudio.play().catch(function(){});
+      mpPlay.textContent = "⏸";
+      mpanelPlay.textContent = "⏸";
+      mpanelCover.classList.add("playing");
+      setSeasonFrozen(true);
+      startLyrics();
+    } else {
+      musicAudio.removeAttribute("src");
+      musicAudio.load();
+      mpPlay.textContent = "▶";
+      mpanelPlay.textContent = "▶";
+    }
+  }
+
+  function updatePanelText(){
+    var m = MUSIC_LIST[musicIdx];
+    document.getElementById("mpanelTitle").textContent = m.title;
+    document.getElementById("mpanelArtist").textContent = m.artist;
+    document.getElementById("mpanelCurrentLine").textContent = "♪";
+    document.getElementById("mpanelTimeTotal").textContent = m.duration ? fmtTime(m.duration) : "00:00";
+    // 更新封面图
+    var coverImg = document.getElementById("mpanelCoverImg");
+    if (m.cover) {
+      coverImg.src = m.cover;
+    } else {
+      coverImg.src = "";
+    }
+  }
+
+  function fmtTime(sec){
+    sec = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+  }
+
+  var mpanelCover = document.getElementById("mpanelCover");
+  function togglePlay(){
+    if (MUSIC_LIST.length === 0) return;
+    var m = MUSIC_LIST[musicIdx];
+    if (!m.url) return;
+    if (musicAudio.paused) {
+      musicAudio.play().catch(function(){});
+      mpPlay.textContent = "⏸";
+      mpanelPlay.textContent = "⏸";
+      mpanelCover.classList.add("playing");
+      setSeasonFrozen(true);
+      startLyrics();
+    } else {
+      musicAudio.pause();
+      mpPlay.textContent = "▶";
+      mpanelPlay.textContent = "▶";
+      mpanelCover.classList.remove("playing");
+      setSeasonFrozen(false);
+      stopLyrics();
+    }
+  }
+  function prevMusic(){
+    setSeasonFrozen(false);
+    stopLyrics();
+    loadMusic(musicIdx - 1);
+  }
+  function nextMusic(){
+    setSeasonFrozen(false);
+    stopLyrics();
+    loadMusic(musicIdx + 1);
+  }
+  musicAudio.addEventListener("ended", function(){
+    setSeasonFrozen(false);
+    stopLyrics();
+    nextMusic();
+  });
+
+  // 进度条 + 当前句歌词更新
+  var mpanelBar = document.getElementById("mpanelBar");
+  var mpanelBarFill = document.getElementById("mpanelBarFill");
+  var mpanelBarThumb = document.getElementById("mpanelBarThumb");
+  var mpanelTimeCur = document.getElementById("mpanelTimeCur");
+  var mpanelCurrentLine = document.getElementById("mpanelCurrentLine");
+
+  // 当前句歌词索引（用于判断是否切换新句）
+  var lastLyricIdx = -1;
+  var EMOJIS = ["😊","😄","🎵","✨","💫","🎶","😜","🤩","🥰","😎"];
+
+  function updateProgress(){
+    if (!musicAudio.duration) return;
+    var pct = (musicAudio.currentTime / musicAudio.duration) * 100;
+    mpanelBarFill.style.width = pct + "%";
+    mpanelBarThumb.style.left = pct + "%";
+    mpanelTimeCur.textContent = fmtTime(musicAudio.currentTime);
+    // 更新当前句歌词
+    var m = MUSIC_LIST[musicIdx];
+    if (m.lyrics && m.lyrics.length) {
+      var t = musicAudio.currentTime;
+      var cur = "";
+      var curIdx = -1;
+      for (var k = 0; k < m.lyrics.length; k++) {
+        if (t >= m.lyrics[k][0]) { cur = m.lyrics[k][1]; curIdx = k; }
+      }
+      // 新句 → 重新触发跑马灯滑入，随机配个表情
+      if (curIdx !== lastLyricIdx && cur) {
+        lastLyricIdx = curIdx;
+        var emoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+        mpanelCurrentLine.innerHTML =
+          '<span class="line-inner">' + emoji + ' ' + cur + '</span>';
+      }
+    }
+  }
+  musicAudio.addEventListener("timeupdate", updateProgress);
+  musicAudio.addEventListener("loadedmetadata", function(){
+    document.getElementById("mpanelTimeTotal").textContent = fmtTime(musicAudio.duration);
+    updateProgress();
+  });
+
+  // 进度条拖动/点击
+  function seekFromEvent(e){
+    if (!musicAudio.duration) return;
+    var rect = mpanelBar.getBoundingClientRect();
+    var pct = (e.clientX - rect.left) / rect.width;
+    pct = Math.max(0, Math.min(1, pct));
+    musicAudio.currentTime = pct * musicAudio.duration;
+    updateProgress();
+  }
+  var seeking = false;
+  mpanelBar.addEventListener("mousedown", function(e){ seeking = true; seekFromEvent(e); });
+  addEventListener("mousemove", function(e){ if (seeking) seekFromEvent(e); });
+  addEventListener("mouseup", function(){ seeking = false; });
+  mpanelBar.addEventListener("touchstart", function(e){ seekFromEvent(e.touches[0]); }, {passive:true});
+  mpanelBar.addEventListener("touchmove", function(e){ seekFromEvent(e.touches[0]); }, {passive:true});
+
+  var mpanel = document.getElementById("musicPanel");
+  var mpanelPlay = document.getElementById("mpanelPlay");
+  var mpanelBackdrop = document.getElementById("mpanelBackdrop");
+  mpPlay.addEventListener("click", togglePlay);
+  document.getElementById("mpNext").addEventListener("click", nextMusic);
+  document.getElementById("mpanelPlay").addEventListener("click", togglePlay);
+  document.getElementById("mpanelPrev").addEventListener("click", prevMusic);
+  document.getElementById("mpanelNext").addEventListener("click", nextMusic);
+
+  // 点击迷你播放器的 info 区域 → 从胶囊位置放大展开大面板
+  document.getElementById("mpInfo").addEventListener("click", function(){
+    var player = document.getElementById("musicPlayer");
+    var r = player.getBoundingClientRect();
+    // 以胶囊中心为缩放原点
+    var cx = (r.left + r.width / 2) / innerWidth * 100;
+    var cy = (r.top + r.height / 2) / innerHeight * 100;
+    mpanel.style.transformOrigin = cx + "% " + cy + "%";
+    mpanel.classList.add("show");
+    mpanelBackdrop.classList.add("show");
+  });
+  // 收起面板：点 grabber 横条、点 × 关闭按钮、点空白遮罩
+  function closePanel(){
+    mpanel.classList.remove("show");
+    mpanelBackdrop.classList.remove("show");
+  }
+  document.getElementById("mpanelGrabber").addEventListener("click", closePanel);
+  document.getElementById("mpanelClose").addEventListener("click", closePanel);
+  mpanelBackdrop.addEventListener("click", closePanel);
+
+  // 首次点击播放按钮时才加载（不自动播放）
+  function firstLoad(){
+    if (MUSIC_LIST.length > 0 && !musicAudio.src) {
+      loadMusic(0);
+    }
+    mpPlay.removeEventListener("click", firstLoad);
+  }
+  mpPlay.addEventListener("click", firstLoad);
 
   /* 唤起 QQ */
   function openQQ(){
