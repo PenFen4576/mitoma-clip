@@ -229,17 +229,17 @@
   .work-img img { width:100%; height:100%; object-fit:cover; display:block; }
   .work-label { margin-top:12px; font-size:12px; color:var(--sub); text-align:center; }
 
-  /* ===== 固定 CTA（屏幕中间偏下，不随滚动移动） ===== */
+  /* ===== 固定 CTA（右上角竖排） ===== */
   .fixed-cta {
-    position:fixed; left:50%; right:auto;
-    bottom:calc(env(safe-area-inset-bottom) + 88px);
-    transform:translateX(-50%);
-    z-index:5; display:flex; align-items:center; justify-content:center; gap:10px;
-    padding:14px 30px; border:none; border-radius:18px; background:var(--grad);
-    color:#fff; font-size:15px; font-weight:800; letter-spacing:1px; cursor:pointer;
-    box-shadow:0 12px 34px rgba(0,224,208,.45); animation:pulse 2.8s ease-in-out infinite;
-    overflow:hidden;
+    position:fixed; right:12px; top:calc(env(safe-area-inset-top) + 70px);
+    z-index:5;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    padding:12px 10px; border:none; border-radius:16px; background:var(--grad);
+    color:#fff; font-size:12px; font-weight:800; letter-spacing:1px; cursor:pointer;
+    box-shadow:0 12px 30px rgba(0,224,208,.4); animation:pulse 2.8s ease-in-out infinite;
+    overflow:hidden; writing-mode:vertical-rl;
   }
+  .cta-text { writing-mode:vertical-rl; letter-spacing:2px; }
   .fixed-cta::after {
     content:""; position:absolute; top:0; left:-80%; width:50%; height:100%;
     background:linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
@@ -248,8 +248,9 @@
   @keyframes sheen { 60%,100% { left:130%; } }
   @keyframes pulse { 50% { box-shadow:0 12px 44px rgba(124,92,255,.6); } }
   .fixed-cta .qq-ico {
-    display:inline-block; width:20px; height:20px; border-radius:6px; background:#fff;
-    color:#12b7f5; font-weight:900; font-size:14px; text-align:center; line-height:20px;
+    display:inline-block; width:22px; height:22px; border-radius:6px; background:#fff;
+    color:#12b7f5; font-weight:900; font-size:14px; text-align:center; line-height:22px;
+    writing-mode:horizontal-tb;
   }
 
   .foot { text-align:center; font-size:11px; color:#5a5a72; margin-top:30px; }
@@ -589,7 +590,8 @@
 </div>
 
 <button class="fixed-cta" id="qqBtn">
-  <span class="qq-ico">Q</span> 找我剪辑
+  <span class="qq-ico">Q</span>
+  <span class="cta-text">找我剪辑</span>
 </button>
 
 <!-- 底部音乐播放器（灵动岛式胶囊） -->
