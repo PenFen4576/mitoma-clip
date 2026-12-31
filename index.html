@@ -447,7 +447,7 @@
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
-        ctx.globalAlpha = 0.85 + Math.abs(Math.sin(p.phase))*0.15;
+        ctx.globalAlpha = 0.5;
         ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
         ctx.restore();
       }
