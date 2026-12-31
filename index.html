@@ -46,37 +46,50 @@
 
   #stars { position:fixed; inset:0; z-index:0; display:block; }
 
-  /* ===== 四季控制 ===== */
+  /* ===== 四季控制（iOS 毛玻璃） ===== */
   .season-wrap {
     position:fixed; z-index:6;
-    right:10px; top:50%; transform:translateY(-50%);
-    display:flex; flex-direction:column; align-items:center; gap:8px;
+    right:12px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; align-items:center; gap:10px;
   }
   .auto-season {
-    display:flex; align-items:center; gap:6px;
-    font-size:11px; color:var(--sub); background:var(--card);
-    border:1px solid var(--line); border-radius:14px; padding:6px 8px; cursor:pointer;
-    backdrop-filter:blur(8px); transition:all .25s;
+    display:flex; align-items:center; gap:5px;
+    font-size:10px; color:var(--sub);
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:14px; padding:6px 7px; cursor:pointer;
+    backdrop-filter:blur(20px) saturate(180%);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    box-shadow:0 4px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.15);
+    transition:all .25s;
     writing-mode:vertical-rl; letter-spacing:1px;
   }
   .auto-season .as-dot {
-    width:8px; height:8px; border-radius:50%; background:#555; transition:background .25s;
+    width:7px; height:7px; border-radius:50%; background:#8a8a9a; transition:all .25s;
   }
-  .auto-season.on { color:var(--c); border-color:rgba(0,224,208,.4); }
-  .auto-season.on .as-dot { background:var(--c); box-shadow:0 0 8px var(--c); }
+  .auto-season.on { color:var(--c); border-color:rgba(0,224,208,.5); }
+  .auto-season.on .as-dot { background:var(--c); box-shadow:0 0 10px var(--c); }
 
   .season-bar {
-    display:flex; flex-direction:column; gap:6px; background:rgba(20,20,32,.7);
-    border:1px solid var(--line); border-radius:20px; padding:6px;
-    backdrop-filter:blur(10px);
+    display:flex; flex-direction:column; gap:4px;
+    background:rgba(255,255,255,.1);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:24px; padding:5px;
+    backdrop-filter:blur(24px) saturate(180%);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:0 8px 28px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.2);
   }
   .season-btn {
-    width:38px; height:38px; border-radius:14px; border:none;
-    background:transparent; color:var(--sub); font-size:14px; font-weight:700; cursor:pointer;
-    transition:all .25s;
+    width:40px; height:40px; border-radius:20px; border:none;
+    background:transparent; color:var(--sub); font-size:13px; font-weight:700; cursor:pointer;
+    transition:all .3s cubic-bezier(.32,1.2,.36,1);
+    position:relative;
   }
+  .season-btn:active { transform:scale(.9); }
   .season-btn.active {
-    background:var(--grad); color:#fff; box-shadow:0 4px 14px rgba(124,92,255,.5);
+    background:linear-gradient(135deg, rgba(124,92,255,.9), rgba(0,224,208,.9));
+    color:#fff;
+    box-shadow:0 4px 14px rgba(124,92,255,.55), inset 0 1px 0 rgba(255,255,255,.3);
   }
 
   .aurora {
@@ -429,6 +442,7 @@
   addEventListener("resize", function(){ resize(); initParticles(); });
 
   /* 季节切换 */
+  var SEASON_ORDER = ["spring","summer","autumn","winter"];
   function setSeason(s){
     currentSeason = s;
     initParticles();
@@ -440,6 +454,34 @@
   document.getElementById("sbSummer").addEventListener("click", function(){ autoSeason=false; updateAutoUI(); setSeason("summer"); });
   document.getElementById("sbAutumn").addEventListener("click", function(){ autoSeason=false; updateAutoUI(); setSeason("autumn"); });
   document.getElementById("sbWinter").addEventListener("click", function(){ autoSeason=false; updateAutoUI(); setSeason("winter"); });
+
+  /* 滑动切换季节（在季节栏上上下滑动） */
+  var seasonBar = document.querySelector(".season-bar");
+  var touchY = null;
+  seasonBar.addEventListener("touchstart", function(e){ touchY = e.touches[0].clientY; }, {passive:true});
+  seasonBar.addEventListener("touchmove", function(e){ e.preventDefault(); }, {passive:false});
+  seasonBar.addEventListener("touchend", function(e){
+    if (touchY === null) return;
+    var endY = e.changedTouches[0].clientY;
+    var dy = endY - touchY;
+    var idx = SEASON_ORDER.indexOf(currentSeason);
+    if (Math.abs(dy) > 30) {
+      if (dy > 0) idx = Math.max(0, idx - 1);          // 向上滑 → 上一个
+      else idx = Math.min(SEASON_ORDER.length - 1, idx + 1); // 向下滑 → 下一个
+      autoSeason = false; updateAutoUI();
+      setSeason(SEASON_ORDER[idx]);
+    }
+    touchY = null;
+  });
+  // 鼠标滚轮也支持（电脑上）
+  seasonBar.addEventListener("wheel", function(e){
+    e.preventDefault();
+    var idx = SEASON_ORDER.indexOf(currentSeason);
+    if (e.deltaY > 0) idx = Math.min(SEASON_ORDER.length-1, idx+1);
+    else idx = Math.max(0, idx-1);
+    autoSeason = false; updateAutoUI();
+    setSeason(SEASON_ORDER[idx]);
+  }, {passive:false});
 
   /* 自动季节 */
   function seasonByMonth(){
