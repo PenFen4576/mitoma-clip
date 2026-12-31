@@ -78,18 +78,25 @@
     backdrop-filter:blur(24px) saturate(180%);
     -webkit-backdrop-filter:blur(24px) saturate(180%);
     box-shadow:0 8px 28px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.2);
+    position:relative;
+  }
+  .season-thumb {
+    position:absolute; top:5px; left:5px;
+    width:40px; height:40px; border-radius:20px;
+    background:linear-gradient(135deg, rgba(124,92,255,.95), rgba(0,224,208,.95));
+    box-shadow:0 4px 14px rgba(124,92,255,.55), inset 0 1px 0 rgba(255,255,255,.3);
+    transition:transform .42s cubic-bezier(.32,1.1,.36,1);
+    z-index:0;
   }
   .season-btn {
     width:40px; height:40px; border-radius:20px; border:none;
     background:transparent; color:var(--sub); font-size:13px; font-weight:700; cursor:pointer;
-    transition:all .3s cubic-bezier(.32,1.2,.36,1);
-    position:relative;
+    transition:color .3s;
+    position:relative; z-index:1;
   }
   .season-btn:active { transform:scale(.9); }
   .season-btn.active {
-    background:linear-gradient(135deg, rgba(124,92,255,.9), rgba(0,224,208,.9));
     color:#fff;
-    box-shadow:0 4px 14px rgba(124,92,255,.55), inset 0 1px 0 rgba(255,255,255,.3);
   }
 
   .aurora {
@@ -258,7 +265,8 @@
   <div class="auto-season" id="autoSeason" title="按季节自动更换特效">
     <span class="as-dot"></span> 自动季节
   </div>
-  <div class="season-bar">
+  <div class="season-bar" id="seasonBar">
+    <div class="season-thumb" id="seasonThumb"></div>
     <button class="season-btn active" data-s="spring" id="sbSpring">春</button>
     <button class="season-btn" data-s="summer" id="sbSummer">夏</button>
     <button class="season-btn" data-s="autumn" id="sbAutumn">秋</button>
@@ -449,6 +457,10 @@
     document.querySelectorAll(".season-btn").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-s")===s);
     });
+    // 移动滑块到对应位置（每个按钮高 40px + gap 4px = 44px）
+    var idx = SEASON_ORDER.indexOf(s);
+    var thumb = document.getElementById("seasonThumb");
+    if (thumb) thumb.style.transform = "translateY(" + (idx * 44) + "px)";
   }
   document.getElementById("sbSpring").addEventListener("click", function(){ autoSeason=false; updateAutoUI(); setSeason("spring"); });
   document.getElementById("sbSummer").addEventListener("click", function(){ autoSeason=false; updateAutoUI(); setSeason("summer"); });
