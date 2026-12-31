@@ -232,11 +232,11 @@
   /* ===== 固定 CTA（屏幕中间偏下，不随滚动移动） ===== */
   .fixed-cta {
     position:fixed; left:50%; right:auto;
-    bottom:10%;
+    bottom:calc(env(safe-area-inset-bottom) + 88px);
     transform:translateX(-50%);
     z-index:5; display:flex; align-items:center; justify-content:center; gap:10px;
-    padding:16px 34px; border:none; border-radius:18px; background:var(--grad);
-    color:#fff; font-size:16px; font-weight:800; letter-spacing:1px; cursor:pointer;
+    padding:14px 30px; border:none; border-radius:18px; background:var(--grad);
+    color:#fff; font-size:15px; font-weight:800; letter-spacing:1px; cursor:pointer;
     box-shadow:0 12px 34px rgba(0,224,208,.45); animation:pulse 2.8s ease-in-out infinite;
     overflow:hidden;
   }
